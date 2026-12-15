@@ -6,30 +6,117 @@
 <meta name="robots" content="noindex, nofollow">
 <title>AI-märgiste kontroll ja eemaldamine</title>
 <style>
-  body { font-family: -apple-system, system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: #222; }
-  h1 { font-size: 22px; }
-  #drop { border: 2px dashed #999; border-radius: 12px; padding: 48px 20px; text-align: center; color: #666; cursor: pointer; transition: all .15s; }
-  #drop.over { border-color: #2563eb; background: #eff6ff; color: #2563eb; }
+  @font-face {
+    font-family: 'Comfortaa';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('assets/comfortaa-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: 'Comfortaa';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('assets/comfortaa-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  :root {
+    --paprika-red: #D60439;
+    --paprika-green: #72B61C;
+    --paprika-navy: #222770;
+    --paprika-orange: #F28C0C;
+    --ink: #4B4F58;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: 'Comfortaa', -apple-system, system-ui, sans-serif;
+    background: linear-gradient(160deg, #FFF8F3 0%, #FFF 45%, #FDF4EC 100%);
+    min-height: 100vh;
+    margin: 0;
+    padding: 48px 20px;
+    color: var(--ink);
+  }
+
+  .card {
+    max-width: 640px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 24px;
+    padding: 40px 36px;
+    box-shadow: 0 10px 40px rgba(214, 4, 57, 0.08), 0 2px 10px rgba(34, 39, 112, 0.05);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--paprika-red);
+    margin: 0 0 14px;
+    letter-spacing: 0.2px;
+  }
+
+  p.lead {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  #drop {
+    border: 2.5px dashed var(--paprika-navy);
+    border-radius: 18px;
+    padding: 52px 20px;
+    text-align: center;
+    color: var(--paprika-navy);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    background: #FAFAFE;
+    margin-top: 8px;
+  }
+  #drop:hover { background: #F3F3FC; }
+  #drop.over { border-color: var(--paprika-green); background: #F3FAEC; color: var(--paprika-green); }
   #file-input { display: none; }
-  #result { margin-top: 24px; padding: 18px; border-radius: 10px; display: none; }
-  #result.ok { background: #ecfdf5; border: 1px solid #10b981; }
-  #result.warn { background: #fffbeb; border: 1px solid #f59e0b; }
-  #result.err { background: #fef2f2; border: 1px solid #ef4444; }
-  .findings { font-size: 13px; color: #555; margin-top: 8px; }
-  .hint { font-size: 12px; color: #888; margin-top: 10px; }
-  a.download { display: inline-block; margin-top: 10px; font-weight: bold; }
-  #spinner { display: none; color: #888; margin-top: 16px; }
-  footer { margin-top: 40px; font-size: 11px; color: #aaa; }
+
+  #result { margin-top: 24px; padding: 20px 22px; border-radius: 16px; display: none; font-weight: 600; line-height: 1.5; }
+  #result.ok { background: #F0FAE6; border: 1.5px solid var(--paprika-green); color: #3F6B0E; }
+  #result.warn { background: #FEF3E3; border: 1.5px solid var(--paprika-orange); color: #8A5509; }
+  #result.err { background: #FDEBEF; border: 1.5px solid var(--paprika-red); color: #96032C; }
+
+  .findings { font-size: 13px; font-weight: 500; color: #666; margin-top: 10px; }
+  .hint { font-size: 12px; font-weight: 500; color: #8a8f99; margin-top: 12px; }
+
+  a.download {
+    display: inline-block;
+    margin-top: 14px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--paprika-green);
+    padding: 10px 20px;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: transform .1s, box-shadow .15s;
+  }
+  a.download:hover { box-shadow: 0 4px 14px rgba(114, 182, 28, 0.35); transform: translateY(-1px); }
+
+  #spinner { display: none; color: var(--paprika-navy); font-weight: 600; margin-top: 18px; }
+
+  footer { margin-top: 32px; font-size: 11.5px; color: #b5b8c0; text-align: center; }
 </style>
 </head>
 <body>
-<h1>AI-märgiste (C2PA/EXIF/XMP) kontroll ja eemaldamine</h1>
-<p>Lohista fail siia (pilt PNG/JPEG või tekstifail) või klõpsa, et valida. AI-märgis eemaldatakse automaatselt, kui see leitakse. Fail ei lahku sinu arvutist ega brauserist — kõik töötlemine toimub kohapeal.</p>
+<div class="card">
+<h1>🌶️ AI-märgiste (C2PA/EXIF/XMP) kontroll ja eemaldamine</h1>
+<p class="lead">Lohista fail siia (pilt PNG/JPEG või tekstifail) või klõpsa, et valida. AI-märgis eemaldatakse automaatselt, kui see leitakse. Fail ei lahku sinu arvutist ega brauserist — kõik töötlemine toimub kohapeal.</p>
 <div id="drop">Lohista fail siia<br>või klõpsa</div>
 <input type="file" id="file-input">
 <div id="spinner">Kontrollin ja puhastan…</div>
 <div id="result"></div>
 <footer>Kõik töötlemine toimub ainult sinu brauseris. Ühtegi faili ei saadeta kuhugi serverisse.</footer>
+</div>
 
 <script>
 'use strict';
